@@ -3,24 +3,22 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>PulseChat — Real-Time WebRTC Chat</title>
+<title>PulseChat</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
-    --bg: #0f172a;
-    --bg-elev: #1e293b;
-    --bg-panel: #162032;
+    --bg: #0b1220;
+    --bg-elev: #151e31;
+    --bg-panel: #1e293b;
     --text: #f1f5f9;
     --muted: #94a3b8;
-    --border: rgba(148, 163, 184, 0.18);
+    --border: rgba(148, 163, 184, 0.16);
     --accent: #10b981;
-    --accent-dark: #059669;
     --danger: #ef4444;
     --warn: #f59e0b;
-    --bubble-in: #1e293b;
+    --bubble-in: #1a2438;
     --bubble-out: #065f46;
     --mention-bg: rgba(16, 185, 129, 0.22);
-    --radius: 14px;
     --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
   [data-theme="light"] {
@@ -31,7 +29,6 @@
     --muted: #475569;
     --border: rgba(15, 23, 42, 0.12);
     --accent: #059669;
-    --accent-dark: #047857;
     --bubble-in: #ffffff;
     --bubble-out: #d1fae5;
     --mention-bg: rgba(5, 150, 105, 0.16);
@@ -44,202 +41,225 @@
   }
   button, input, textarea { font-family: inherit; font-size: 16px; color: inherit; }
   button { cursor: pointer; border: none; background: none; padding: 0; }
+  svg { display: block; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .hidden { display: none !important; }
 
   /* Lobby */
   #lobby {
-    height: 100dvh; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; padding: 20px; overflow-y: auto;
+    height: 100dvh; display: flex; align-items: center; justify-content: center;
+    padding: 20px; overflow-y: auto;
   }
   .card {
-    width: 100%; max-width: 420px; background: var(--bg-elev);
-    border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+    width: 100%; max-width: 390px; background: var(--bg-elev);
+    border: 1px solid var(--border); border-radius: 16px; padding: 22px;
   }
-  .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .brand h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 8px; }
-  .badge-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
   .field { margin-bottom: 12px; }
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
   .input {
-    width: 100%; padding: 11px 13px; border-radius: 10px;
+    width: 100%; padding: 11px 12px; border-radius: 10px;
     border: 1px solid var(--border); background: var(--bg); outline: none;
   }
   .input:focus { border-color: var(--accent); }
   .avatars { display: flex; gap: 8px; flex-wrap: wrap; }
   .av-btn {
-    width: 38px; height: 38px; border-radius: 50%; font-size: 20px;
+    width: 36px; height: 36px; border-radius: 50%; font-size: 18px;
     display: flex; align-items: center; justify-content: center;
-    background: var(--bg); border: 2px solid transparent; transition: transform .12s;
+    background: var(--bg); border: 2px solid transparent;
   }
-  .av-btn.active { border-color: var(--accent); transform: scale(1.08); }
+  .av-btn.active { border-color: var(--accent); }
   .btn {
-    width: 100%; padding: 12px; border-radius: 10px; font-weight: 600; font-size: 15px;
-    background: var(--accent); color: #fff; transition: opacity .15s, transform .1s;
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 600; font-size: 14px;
+    background: var(--accent); color: #fff; display: inline-flex;
+    align-items: center; justify-content: center; gap: 6px;
   }
-  .btn:active { transform: scale(0.98); }
+  .btn:active { opacity: .85; }
   .btn-sec { background: var(--bg-panel); color: var(--text); border: 1px solid var(--border); }
   .btn-danger { background: var(--danger); color: #fff; }
   .divider { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0; }
   .row-inline { display: flex; gap: 8px; }
-  .history-list { margin-top: 14px; max-height: 150px; overflow-y: auto; border-top: 1px solid var(--border); padding-top: 10px; }
+  .history-list { margin-top: 14px; max-height: 140px; overflow-y: auto; border-top: 1px solid var(--border); padding-top: 10px; }
   .history-item {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 10px; border-radius: 8px; background: var(--bg); margin-bottom: 6px; font-size: 13px;
+    padding: 7px 10px; border-radius: 8px; background: var(--bg); margin-bottom: 6px; font-size: 13px;
   }
 
   /* App Shell */
   #app { height: 100dvh; display: flex; flex-direction: column; width: 100%; }
   header {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 10px 12px; background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; background: var(--bg-elev); border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
-  .h-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .h-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .h-info { min-width: 0; }
   .h-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .h-sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .h-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
   .dot.online { background: var(--accent); }
   .dot.conn { background: var(--warn); }
   .dot.off { background: var(--danger); }
-  .h-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .h-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
   .icon-btn {
-    width: 36px; height: 36px; border-radius: 10px; display: inline-flex;
+    width: 36px; height: 36px; border-radius: 8px; display: inline-flex;
     align-items: center; justify-content: center; color: var(--text);
   }
   .icon-btn:active { background: var(--bg-panel); }
-  .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn svg { width: 19px; height: 19px; }
 
-  /* Search & Sub-bars */
   .sub-bar {
-    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px;
     background: var(--bg-panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
   }
   .sub-bar input { flex: 1; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elev); font-size: 14px; outline: none; }
 
-  /* Chat Area */
+  /* Messages */
   #messages {
-    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px;
-    scroll-behavior: auto; -webkit-overflow-scrolling: touch;
+    flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 6px;
+    -webkit-overflow-scrolling: touch;
   }
   .load-more {
     align-self: center; font-size: 12px; color: var(--muted); background: var(--bg-elev);
-    padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); margin-bottom: 6px;
+    padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); margin-bottom: 4px;
   }
   .date-sep, .sys-msg {
     align-self: center; font-size: 11px; color: var(--muted); background: var(--bg-elev);
-    padding: 4px 10px; border-radius: 99px; margin: 6px 0; text-align: center; max-width: 90%;
+    padding: 3px 10px; border-radius: 99px; margin: 5px 0; text-align: center; max-width: 90%;
   }
-  .msg-row { display: flex; gap: 6px; max-width: 86%; align-items: flex-end; animation: pop .14s ease-out; }
-  @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .msg-row { display: flex; gap: 6px; max-width: 85%; align-items: flex-end; animation: pop .12s ease-out; }
+  @keyframes pop { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
   .msg-row.out { align-self: flex-end; flex-direction: row-reverse; }
   .msg-row.in { align-self: flex-start; }
   .msg-av {
-    width: 28px; height: 28px; border-radius: 50%; background: var(--bg-panel);
-    display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0;
+    width: 26px; height: 26px; border-radius: 50%; background: var(--bg-panel);
+    display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0;
   }
   .bubble {
     background: var(--bubble-in); border: 1px solid var(--border);
-    border-radius: 14px; padding: 8px 11px; position: relative; min-width: 72px; word-wrap: break-word; overflow-wrap: anywhere;
+    border-radius: 13px; padding: 7px 10px; min-width: 68px; word-wrap: break-word; overflow-wrap: anywhere;
   }
   .msg-row.out .bubble { background: var(--bubble-out); border-color: transparent; border-bottom-right-radius: 4px; }
   .msg-row.in .bubble { border-bottom-left-radius: 4px; }
-  .sender-name { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+  .sender-name { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
   .reply-box {
     border-left: 3px solid var(--accent); background: rgba(0,0,0,.16);
-    padding: 4px 8px; border-radius: 6px; font-size: 12px; margin-bottom: 5px;
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    padding: 3px 7px; border-radius: 5px; font-size: 12px; margin-bottom: 4px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .msg-text a { color: #38bdf8; text-decoration: underline; }
   .mention { background: var(--mention-bg); color: var(--accent); padding: 0 3px; border-radius: 4px; font-weight: 600; }
   .msg-meta {
     display: flex; align-items: center; justify-content: flex-end; gap: 4px;
-    font-size: 10px; color: var(--muted); margin-top: 4px;
+    font-size: 10px; color: var(--muted); margin-top: 3px;
   }
-  .msg-row.out .msg-meta { color: rgba(255,255,255,0.72); }
-  [data-theme="light"] .msg-row.out .msg-meta { color: rgba(15,23,42,0.62); }
-  .msg-actions { display: flex; gap: 6px; margin-top: 4px; font-size: 11px; color: var(--muted); }
-  .msg-actions button { color: inherit; font-size: 11px; opacity: .8; }
+  .msg-row.out .msg-meta { color: rgba(255,255,255,0.7); }
+  [data-theme="light"] .msg-row.out .msg-meta { color: rgba(15,23,42,0.6); }
+  .msg-actions { display: flex; gap: 10px; margin-top: 3px; }
+  .msg-actions button { color: var(--muted); font-size: 11px; }
 
   /* Media */
-  .media-img { max-width: 240px; width: 100%; border-radius: 10px; display: block; cursor: pointer; margin-top: 2px; }
-  .media-vid { max-width: 250px; width: 100%; border-radius: 10px; display: block; margin-top: 2px; background: #000; }
+  .media-img { max-width: 230px; width: 100%; border-radius: 9px; display: block; cursor: pointer; margin-top: 2px; }
+  .media-vid { max-width: 240px; width: 100%; border-radius: 9px; display: block; margin-top: 2px; background: #000; }
   .file-card {
-    display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,.18);
-    padding: 8px 10px; border-radius: 10px; min-width: 190px;
+    display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.18);
+    padding: 7px 9px; border-radius: 9px; min-width: 185px;
   }
-  .file-icon { font-size: 22px; }
   .file-info { flex: 1; min-width: 0; }
   .file-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .file-size { font-size: 11px; color: var(--muted); }
 
-  /* Custom Voice Note */
-  .vn-player { display: flex; align-items: center; gap: 8px; min-width: 205px; padding: 4px 0; }
+  /* Voice Note */
+  .vn-player { display: flex; align-items: center; gap: 8px; min-width: 195px; padding: 3px 0; }
   .vn-play {
-    width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff;
-    display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px;
+    width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
-  .vn-mid { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .vn-play svg { width: 14px; height: 14px; fill: currentColor; stroke: none; }
+  .vn-mid { flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .vn-range { width: 100%; accent-color: var(--accent); height: 4px; }
   .vn-bottom { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
   .vn-speed { font-size: 10px; font-weight: 700; padding: 2px 5px; border-radius: 5px; background: rgba(0,0,0,.2); }
 
-  /* Typing & Reply Preview */
-  #typingBar { padding: 2px 14px; font-size: 12px; color: var(--accent); min-height: 18px; flex-shrink: 0; }
+  /* Composer */
+  #typingBar { padding: 2px 12px; font-size: 11px; color: var(--accent); min-height: 16px; flex-shrink: 0; }
   #replyPreview {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 7px 12px; background: var(--bg-panel); border-top: 1px solid var(--border);
-    border-left: 4px solid var(--accent); font-size: 12px; flex-shrink: 0;
+    padding: 6px 12px; background: var(--bg-panel); border-top: 1px solid var(--border);
+    border-left: 3px solid var(--accent); font-size: 12px; flex-shrink: 0;
   }
-
-  /* Composer */
   #composer {
-    display: flex; align-items: flex-end; gap: 6px; padding: 8px 10px;
+    display: flex; align-items: flex-end; gap: 4px; padding: 7px 8px;
     background: var(--bg-elev); border-top: 1px solid var(--border); flex-shrink: 0;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    padding-bottom: max(7px, env(safe-area-inset-bottom));
   }
   #msgInput {
-    flex: 1; max-height: 110px; min-height: 40px; padding: 9px 12px;
-    border-radius: 20px; border: 1px solid var(--border); background: var(--bg);
-    resize: none; outline: none; line-height: 1.35;
+    flex: 1; max-height: 105px; min-height: 38px; padding: 8px 11px;
+    border-radius: 19px; border: 1px solid var(--border); background: var(--bg);
+    resize: none; outline: none; line-height: 1.35; font-size: 15px;
   }
-  .send-btn {
-    width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff;
+  .circle-btn {
+    width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff;
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
-  .send-btn svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; }
-  #recBar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    width: 100%; padding: 4px 6px;
-  }
-  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: blink .8s infinite; }
+  .circle-btn svg { width: 18px; height: 18px; }
+  .circle-btn.ghost { background: var(--bg-panel); color: var(--text); border: 1px solid var(--border); }
+  #recBar { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 2px 4px; }
+  .rec-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); animation: blink .8s infinite; }
   @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
 
   /* Emoji Picker */
   #emojiPicker {
-    position: fixed; bottom: 64px; left: 10px; right: 10px; max-width: 340px;
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
-    padding: 10px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;
-    max-height: 190px; overflow-y: auto; z-index: 40;
+    position: fixed; bottom: 58px; left: 8px; right: 8px; max-width: 330px;
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+    max-height: 180px; overflow-y: auto; z-index: 40;
   }
-  .emoji-item { font-size: 22px; padding: 4px; border-radius: 8px; }
+  .emoji-item { font-size: 21px; padding: 4px; border-radius: 6px; }
   .emoji-item:active { background: var(--bg-panel); }
 
-  /* Drawer / Modals / Overlays */
+  /* Overlays */
   .overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 60;
-    display: flex; align-items: center; justify-content: center; padding: 16px;
+    position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 60;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
   }
   .modal {
-    width: 100%; max-width: 400px; background: var(--bg-elev); border: 1px solid var(--border);
-    border-radius: 16px; padding: 18px; max-height: 85dvh; overflow-y: auto;
+    width: 100%; max-width: 380px; background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px; max-height: 85dvh; overflow-y: auto;
   }
-  .modal h3 { margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .modal h3 { margin: 0 0 12px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
   .member-item {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 8px 10px; border-radius: 10px; background: var(--bg); margin-bottom: 6px;
+    padding: 7px 10px; border-radius: 8px; background: var(--bg); margin-bottom: 6px; font-size: 14px;
   }
   .tag-host { font-size: 10px; background: var(--accent); color: #fff; padding: 2px 6px; border-radius: 99px; font-weight: 700; }
+
+  /* Live Camera Modal */
+  #camModal {
+    position: fixed; inset: 0; background: #000; z-index: 85;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  #camVideo { width: 100%; height: 100%; object-fit: cover; flex: 1; }
+  .cam-top {
+    position: absolute; top: 0; left: 0; right: 0; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center; z-index: 2;
+  }
+  .cam-bottom {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 18px 20px max(22px, env(safe-area-inset-bottom));
+    display: flex; justify-content: space-around; align-items: center;
+    background: linear-gradient(transparent, rgba(0,0,0,.7));
+  }
+  .shutter {
+    width: 64px; height: 64px; border-radius: 50%; border: 4px solid #fff;
+    background: rgba(255,255,255,.25);
+  }
+  .shutter:active { background: #fff; }
+  .cam-icon {
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.18);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+  }
+  .cam-icon svg { width: 22px; height: 22px; }
 
   /* Call Overlay */
   #callOverlay {
@@ -252,7 +272,7 @@
   }
   .vid-tile {
     position: relative; width: 100%; height: 100%; max-height: 60dvh; background: #1e293b;
-    border-radius: 14px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center;
   }
   .vid-tile video { width: 100%; height: 100%; object-fit: cover; }
   .vid-label {
@@ -260,26 +280,26 @@
     background: rgba(0,0,0,.55); padding: 2px 8px; border-radius: 99px;
   }
   #localPip {
-    position: fixed; top: 64px; right: 18px; width: 96px; height: 128px;
-    border-radius: 12px; object-fit: cover; border: 2px solid var(--accent); background: #000; z-index: 82;
+    position: fixed; top: 62px; right: 16px; width: 92px; height: 122px;
+    border-radius: 10px; object-fit: cover; border: 2px solid var(--accent); background: #000; z-index: 82;
   }
   .call-controls {
-    display: flex; justify-content: center; gap: 14px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex; justify-content: center; gap: 14px; padding-bottom: max(14px, env(safe-area-inset-bottom));
   }
   .call-btn {
-    width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff;
-    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff;
+    display: flex; align-items: center; justify-content: center;
   }
+  .call-btn svg { width: 22px; height: 22px; }
   .call-btn.end { background: var(--danger); }
   .call-btn.active-warn { background: var(--warn); color: #000; }
 
-  /* Lightbox & Toast */
-  #lightbox img { max-width: 96vw; max-height: 82dvh; border-radius: 10px; }
+  #lightbox img { max-width: 96vw; max-height: 80dvh; border-radius: 10px; }
   #toast {
-    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
     background: #0f172a; color: #fff; border: 1px solid var(--accent);
-    padding: 8px 14px; border-radius: 99px; font-size: 13px; z-index: 100;
-    pointer-events: none; transition: opacity .2s;
+    padding: 7px 14px; border-radius: 99px; font-size: 13px; z-index: 110;
+    pointer-events: none;
   }
 </style>
 </head>
@@ -292,24 +312,26 @@
   <div class="card">
     <div class="brand">
       <h1><span class="badge-dot"></span> PulseChat</h1>
-      <button id="themeBtnLobby" class="icon-btn" title="Ganti Tema">🌓</button>
+      <button id="themeBtnLobby" class="icon-btn" title="Ganti Tema">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
     </div>
     <div class="field">
-      <label>Nama Kamu</label>
-      <input id="profileName" class="input" maxlength="24" placeholder="Contoh: Valdhy" />
+      <label>Nama</label>
+      <input id="profileName" class="input" maxlength="24" placeholder="Nama kamu" />
     </div>
     <div class="field">
-      <label>Pilih Avatar</label>
+      <label>Avatar</label>
       <div class="avatars" id="avatarList"></div>
     </div>
-    <button id="createRoomBtn" class="btn">＋ Buat Room Grup Baru (Host)</button>
-    <div class="divider">— atau gabung ke room teman —</div>
+    <button id="createRoomBtn" class="btn">Buat Room Baru</button>
+    <div class="divider">atau</div>
     <div class="row-inline">
-      <input id="joinCodeInput" class="input" placeholder="Masukkan Kode Room..." style="text-transform:uppercase" />
+      <input id="joinCodeInput" class="input" placeholder="Kode Room" style="text-transform:uppercase" />
       <button id="joinRoomBtn" class="btn" style="width:auto;padding:0 18px">Gabung</button>
     </div>
     <div id="historySection" class="history-list hidden">
-      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600">Riwayat Room Tersimpan</div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:600">Riwayat</div>
       <div id="historyList"></div>
     </div>
   </div>
@@ -319,7 +341,7 @@
 <div id="app" class="hidden">
   <header>
     <div class="h-left">
-      <button id="backLobbyBtn" class="icon-btn" title="Keluar ke Lobby">
+      <button id="backLobbyBtn" class="icon-btn" title="Kembali">
         <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="h-info">
@@ -332,24 +354,26 @@
       </div>
     </div>
     <div class="h-actions">
-      <button id="audioCallBtn" class="icon-btn" title="Telepon Suara">
+      <button id="audioCallBtn" class="icon-btn" title="Telepon">
         <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.09 5.18 2 2 0 0 1 5.11 3h3a2 2 0 0 1 2 1.72c.12.9.33 1.78.63 2.62a2 2 0 0 1-.45 2.11L9 10.74a16 16 0 0 0 4.26 4.26l1.29-1.29a2 2 0 0 1 2.11-.45c.84.3 1.72.51 2.62.63A2 2 0 0 1 22 16.92z"/></svg>
       </button>
       <button id="videoCallBtn" class="icon-btn" title="Video Call">
         <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
       </button>
-      <button id="searchToggleBtn" class="icon-btn" title="Cari Pesan">
+      <button id="searchToggleBtn" class="icon-btn" title="Cari">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       </button>
-      <button id="menuBtn" class="icon-btn" title="Menu Room">
+      <button id="menuBtn" class="icon-btn" title="Menu">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
       </button>
     </div>
   </header>
 
   <div id="searchBar" class="sub-bar hidden">
-    <input id="searchInput" placeholder="Cari pesan atau nama pengirim..." />
-    <button id="searchCloseBtn" class="icon-btn">✕</button>
+    <input id="searchInput" placeholder="Cari pesan atau nama..." />
+    <button id="searchCloseBtn" class="icon-btn" title="Tutup">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 
   <div id="messages"></div>
@@ -360,62 +384,86 @@
       <div id="replyPreviewName" style="font-weight:700;color:var(--accent)"></div>
       <div id="replyPreviewText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)"></div>
     </div>
-    <button id="replyCancelBtn" class="icon-btn">✕</button>
+    <button id="replyCancelBtn" class="icon-btn" title="Batal Balas">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 
   <div id="emojiPicker" class="hidden"></div>
 
   <div id="composer">
-    <div id="normalComposer" style="display:flex;align-items:flex-end;gap:6px;width:100%">
-      <button id="emojiBtn" class="icon-btn" title="Emoji">😊</button>
-      <button id="attachBtn" class="icon-btn" title="Kirim Foto / Video / File">
+    <div id="normalComposer" style="display:flex;align-items:flex-end;gap:3px;width:100%">
+      <button id="emojiBtn" class="icon-btn" title="Emoji">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+      </button>
+      <button id="camBtn" class="icon-btn" title="Live Foto">
+        <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+      <button id="attachBtn" class="icon-btn" title="Kirim File">
         <svg viewBox="0 0 24 24"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
       </button>
       <input type="file" id="fileInput" class="hidden" accept="image/*,video/*,audio/*,.pdf,.zip,.doc,.docx,.txt" />
-      <textarea id="msgInput" rows="1" placeholder="Ketik pesan..."></textarea>
-      <button id="micBtn" class="send-btn" title="Rekam Voice Note" style="background:var(--bg-panel);color:var(--text);border:1px solid var(--border)">
+      <textarea id="msgInput" rows="1" placeholder="Pesan..."></textarea>
+      <button id="micBtn" class="circle-btn ghost" title="Rekam Suara">
         <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
       </button>
-      <button id="sendBtn" class="send-btn hidden" title="Kirim">
+      <button id="sendBtn" class="circle-btn hidden" title="Kirim">
         <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
 
     <div id="recBar" class="hidden">
-      <button id="recCancelBtn" class="icon-btn" style="color:var(--danger)" title="Batal">🗑️</button>
-      <div style="display:flex;align-items:center;gap:8px;font-weight:700">
+      <button id="recCancelBtn" class="icon-btn" style="color:var(--danger)" title="Batal">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      </button>
+      <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
         <span class="rec-dot"></span>
         <span id="recTimer">00:00</span>
-        <span style="font-size:12px;color:var(--muted);font-weight:400">Merekam...</span>
       </div>
-      <button id="recSendBtn" class="send-btn" title="Kirim Voice Note">
+      <button id="recSendBtn" class="circle-btn" title="Kirim">
         <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
     </div>
   </div>
 </div>
 
-<!-- MENU & MEMBERS MODAL -->
+<!-- LIVE CAMERA CAPTURE -->
+<div id="camModal" class="hidden">
+  <div class="cam-top">
+    <button id="camCloseBtn" class="cam-icon" title="Tutup">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <button id="camFlipBtn" class="cam-icon" title="Ganti Kamera">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+    </button>
+  </div>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="cam-bottom">
+    <button id="shutterBtn" class="shutter" title="Ambil & Kirim Foto"></button>
+  </div>
+</div>
+
+<!-- MENU MODAL -->
 <div id="menuModal" class="overlay hidden">
   <div class="modal">
-    <h3>Info & Pengaturan Room <button onclick="closeModal('menuModal')">✕</button></h3>
+    <h3>Info Room <button class="icon-btn" onclick="closeModal('menuModal')"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></h3>
     <div style="background:var(--bg);padding:10px;border-radius:10px;margin-bottom:12px">
       <div style="font-size:11px;color:var(--muted)">Kode Room</div>
       <div style="font-size:18px;font-weight:700;letter-spacing:1px" id="modalRoomCode"></div>
       <div class="row-inline" style="margin-top:8px">
         <button id="copyCodeBtn" class="btn btn-sec" style="padding:8px;font-size:13px">Salin Kode</button>
-        <button id="shareLinkBtn" class="btn" style="padding:8px;font-size:13px">Share Link</button>
+        <button id="shareLinkBtn" class="btn" style="padding:8px;font-size:13px">Bagikan Link</button>
       </div>
     </div>
-    <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px">Anggota Online (<span id="modalMemberCount">0</span>)</div>
+    <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px">Anggota (<span id="modalMemberCount">0</span>)</div>
     <div id="memberList" style="margin-bottom:12px"></div>
     <div style="display:flex;flex-direction:column;gap:8px">
-      <button id="muteNotifBtn" class="btn btn-sec">🔔 Notifikasi Suara: ON</button>
-      <button id="themeBtnApp" class="btn btn-sec">🌓 Ganti Tema (Dark / Light)</button>
-      <button id="exportChatBtn" class="btn btn-sec">⬇️ Ekspor Chat (.json)</button>
-      <button id="importChatBtn" class="btn btn-sec">⬆️ Impor Chat (.json)</button>
+      <button id="muteNotifBtn" class="btn btn-sec">Suara Notifikasi: ON</button>
+      <button id="themeBtnApp" class="btn btn-sec">Ganti Tema</button>
+      <button id="exportChatBtn" class="btn btn-sec">Ekspor Chat (.json)</button>
+      <button id="importChatBtn" class="btn btn-sec">Impor Chat (.json)</button>
       <input type="file" id="importFileInput" class="hidden" accept=".json" />
-      <button id="clearChatBtn" class="btn btn-danger">🗑️ Bersihkan Riwayat Room</button>
+      <button id="clearChatBtn" class="btn btn-danger">Hapus Riwayat Room</button>
     </div>
   </div>
 </div>
@@ -423,9 +471,9 @@
 <!-- INCOMING CALL -->
 <div id="incomingCallModal" class="overlay hidden">
   <div class="modal" style="text-align:center">
-    <div id="incomingAv" style="font-size:48px;margin-bottom:8px">📞</div>
+    <div id="incomingAv" style="font-size:42px;margin-bottom:6px"></div>
     <h3 style="justify-content:center" id="incomingName">Panggilan Masuk</h3>
-    <div id="incomingType" style="color:var(--muted);margin-bottom:18px">Telepon Suara...</div>
+    <div id="incomingType" style="color:var(--muted);margin-bottom:16px;font-size:14px">Telepon Suara</div>
     <div class="row-inline">
       <button id="rejectCallBtn" class="btn btn-danger">Tolak</button>
       <button id="acceptCallBtn" class="btn">Terima</button>
@@ -437,18 +485,25 @@
 <div id="callOverlay" class="hidden">
   <div style="display:flex;justify-content:space-between;align-items:center">
     <div>
-      <div id="callTitle" style="font-weight:700;font-size:16px">Panggilan Aktif</div>
+      <div id="callTitle" style="font-weight:700;font-size:15px">Panggilan</div>
       <div id="callDuration" style="font-size:12px;color:#94a3b8">00:00</div>
     </div>
-    <span style="font-size:11px;background:rgba(255,255,255,.15);padding:3px 8px;border-radius:99px">WebRTC P2P</span>
   </div>
   <div class="video-grid" id="remoteVideos"></div>
   <video id="localPip" autoplay playsinline muted class="hidden"></video>
   <div class="call-controls">
-    <button id="toggleMicBtn" class="call-btn" title="Mute/Unmute">🎤</button>
-    <button id="toggleCamBtn" class="call-btn" title="Kamera On/Off">📷</button>
-    <button id="flipCamBtn" class="call-btn" title="Ganti Kamera">🔄</button>
-    <button id="endCallBtn" class="call-btn end" title="Akhiri">📵</button>
+    <button id="toggleMicBtn" class="call-btn" title="Mikrofon">
+      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+    </button>
+    <button id="toggleCamBtn" class="call-btn" title="Kamera">
+      <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+    </button>
+    <button id="flipCamBtn" class="call-btn" title="Ganti Kamera">
+      <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+    </button>
+    <button id="endCallBtn" class="call-btn end" title="Akhiri">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 </div>
 
@@ -457,7 +512,7 @@
   <div style="text-align:center" onclick="event.stopPropagation()">
     <img id="lightboxImg" src="" alt="Preview" />
     <div style="margin-top:10px;display:flex;gap:10px;justify-content:center">
-      <a id="lightboxDl" class="btn" style="width:auto;padding:8px 18px;text-decoration:none" download="foto.jpg">Download</a>
+      <a id="lightboxDl" class="btn" style="width:auto;padding:8px 18px;text-decoration:none" download="foto.jpg">Unduh</a>
       <button class="btn btn-sec" style="width:auto;padding:8px 18px" onclick="closeLightbox()">Tutup</button>
     </div>
   </div>
@@ -470,48 +525,40 @@
   const AVATARS = ['😀','😎','🤖','🐱','🦊','🐼','🎵','🚀','⚡','🌟'];
   const EMOJIS = ['😀','😂','🥰','😎','😭','🙏','🔥','❤️','👍','👏','🎉','🤔','😮','😢','😡','🥳','🤝','👌','💯','✨','🎶','☕','🍕','📱','✅','❌','⚠️','💡','👀','🚀','😴','🤣'];
   const NAME_COLORS = ['#38bdf8','#f472b6','#fbbf24','#a78bfa','#34d399','#fb7185','#60a5fa','#f97316'];
-  const CHUNK_SIZE = 48 * 1024;
+  const CHUNK_SIZE = 32 * 1024;
   const PAGE_SIZE = 40;
+  const PEER_CONFIG = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' }
+      ]
+    }
+  };
 
   let state = {
-    peer: null,
-    myId: '',
-    roomCode: '',
-    isHost: false,
+    peer: null, myId: '', roomCode: '', isHost: false,
     profile: { name: '', avatar: '😎' },
-    hostConn: null,
-    clientConns: new Map(), // peerId -> { conn, name, avatar }
-    members: [], // [{ id, name, avatar, isHost }]
-    messages: [], // all messages for current room
-    renderedCount: PAGE_SIZE,
-    replyTo: null,
-    soundOn: true,
-    searchQuery: '',
-    typingMap: new Map(), // peerId -> { name, mode, timer }
-    chunkBuffers: new Map(), // transferId -> { parts, total, meta }
-    objectUrls: [],
-    // Voice note
-    recorder: null,
-    recStream: null,
-    recChunks: [],
-    recStart: 0,
-    recTimerInt: null,
+    hostConn: null, clientConns: new Map(), members: [],
+    messages: [], renderedCount: PAGE_SIZE, replyTo: null,
+    soundOn: true, searchQuery: '', typingMap: new Map(),
+    chunkBuffers: new Map(), objectUrls: [],
+    // Voice
+    recorder: null, recStream: null, recChunks: [], recStart: 0, recTimerInt: null,
+    // Live Camera
+    camStream: null, camFacing: 'environment',
     // Call
-    localStream: null,
-    calls: new Map(),
-    incomingCall: null,
-    callTimerInt: null,
-    callStart: 0,
-    facingMode: 'user',
-    isVideoCall: false,
-    audioCtx: null
+    localStream: null, calls: new Map(), incomingCall: null,
+    callTimerInt: null, callStart: 0, facingMode: 'user', audioCtx: null
   };
 
   // ---------- IndexedDB ----------
   let db = null;
   function openDB() {
     return new Promise((res, rej) => {
-      const req = indexedDB.open('pulsechat_db_v1', 1);
+      const req = indexedDB.open('pulsechat_db_v2', 1);
       req.onupgradeneeded = e => {
         const d = e.target.result;
         if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
@@ -525,31 +572,27 @@
       req.onerror = () => rej(req.error);
     });
   }
-  const dbGet = (store, key) => new Promise(res => {
-    const r = db.transaction(store, 'readonly').objectStore(store).get(key);
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => res(null);
+  const dbGet = (s, k) => new Promise(res => {
+    const r = db.transaction(s, 'readonly').objectStore(s).get(k);
+    r.onsuccess = () => res(r.result); r.onerror = () => res(null);
   });
-  const dbPut = (store, val) => new Promise(res => {
-    const tx = db.transaction(store, 'readwrite');
-    tx.objectStore(store).put(val);
-    tx.oncomplete = () => res();
+  const dbPut = (s, v) => new Promise(res => {
+    const tx = db.transaction(s, 'readwrite');
+    tx.objectStore(s).put(v); tx.oncomplete = () => res();
   });
-  const dbAll = (store) => new Promise(res => {
-    const r = db.transaction(store, 'readonly').objectStore(store).getAll();
+  const dbAll = s => new Promise(res => {
+    const r = db.transaction(s, 'readonly').objectStore(s).getAll();
     r.onsuccess = () => res(r.result || []);
   });
-  const dbMessagesByRoom = (code) => new Promise(res => {
-    const idx = db.transaction('messages', 'readonly').objectStore('messages').index('roomCode');
-    const r = idx.getAll(code);
+  const dbMessagesByRoom = code => new Promise(res => {
+    const r = db.transaction('messages', 'readonly').objectStore('messages').index('roomCode').getAll(code);
     r.onsuccess = () => res((r.result || []).sort((a, b) => a.ts - b.ts));
   });
-  const dbDelMsg = (uid) => new Promise(res => {
+  const dbDelMsg = uid => new Promise(res => {
     const tx = db.transaction('messages', 'readwrite');
-    tx.objectStore('messages').delete(uid);
-    tx.oncomplete = () => res();
+    tx.objectStore('messages').delete(uid); tx.oncomplete = () => res();
   });
-  const dbClearRoom = async (code) => {
+  const dbClearRoom = async code => {
     const msgs = await dbMessagesByRoom(code);
     const tx = db.transaction('messages', 'readwrite');
     const st = tx.objectStore('messages');
@@ -560,36 +603,28 @@
   // ---------- Helpers ----------
   const $ = id => document.getElementById(id);
   function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.remove('hidden');
-    clearTimeout(t._to);
-    t._to = setTimeout(() => t.classList.add('hidden'), 2600);
+    const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(t._to); t._to = setTimeout(() => t.classList.add('hidden'), 2600);
   }
   function escapeHtml(s = '') {
     return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
   function linkifyAndMention(text) {
-    let html = escapeHtml(text);
-    html = html.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
-    html = html.replace(/@([A-Za-z0-9_]+)/g, '<span class="mention">@$1</span>');
-    return html.replace(/\n/g, '<br>');
+    let h = escapeHtml(text);
+    h = h.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    h = h.replace(/@([A-Za-z0-9_]+)/g, '<span class="mention">@$1</span>');
+    return h.replace(/\n/g, '<br>');
   }
   function colorForName(name = '') {
-    let h = 0;
-    for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    let h = 0; for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
     return NAME_COLORS[h % NAME_COLORS.length];
   }
-  function fmtTime(ts) {
-    const d = new Date(ts);
-    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-  }
+  const fmtTime = ts => new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   function fmtDateLabel(ts) {
     const d = new Date(ts), now = new Date();
-    const key = x => x.toDateString();
-    if (key(d) === key(now)) return 'Hari ini';
+    if (d.toDateString() === now.toDateString()) return 'Hari ini';
     const y = new Date(now); y.setDate(now.getDate() - 1);
-    if (key(d) === key(y)) return 'Kemarin';
+    if (d.toDateString() === y.toDateString()) return 'Kemarin';
     return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   }
   function fmtBytes(b) {
@@ -599,26 +634,21 @@
   }
   function fmtDur(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
-    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-    const s = String(sec % 60).padStart(2, '0');
-    return `${m}:${s}`;
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   }
   function genCode() {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let s = '';
-    for (let i = 0; i < 6; i++) s += chars[Math.floor(Math.random() * chars.length)];
-    return s;
+    const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    return Array.from({ length: 6 }, () => c[Math.floor(Math.random() * c.length)]).join('');
   }
   function getAudioCtx() {
     if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
     return state.audioCtx;
   }
-  function playBeep(freq = 740, dur = 0.09, vol = 0.08) {
+  function playBeep(freq = 740, dur = 0.08, vol = 0.07) {
     if (!state.soundOn) return;
     try {
-      const ctx = getAudioCtx();
-      const osc = ctx.createOscillator(), g = ctx.createGain();
+      const ctx = getAudioCtx(), osc = ctx.createOscillator(), g = ctx.createGain();
       osc.type = 'sine'; osc.frequency.value = freq;
       g.gain.setValueAtTime(vol, ctx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
@@ -627,60 +657,42 @@
     } catch {}
   }
   let ringInt = null;
-  function startRing() {
-    stopRing();
-    playBeep(660, 0.2, 0.1);
-    ringInt = setInterval(() => playBeep(660, 0.2, 0.1), 1600);
-  }
+  function startRing() { stopRing(); playBeep(660, 0.2, 0.1); ringInt = setInterval(() => playBeep(660, 0.2, 0.1), 1600); }
   function stopRing() { clearInterval(ringInt); ringInt = null; }
-
+  function stopStream(stream) { if (stream) stream.getTracks().forEach(t => t.stop()); }
   function setConnStatus(mode, text) {
-    const d = $('connDot');
-    d.className = 'dot ' + (mode === 'online' ? 'online' : mode === 'conn' ? 'conn' : 'off');
+    $('connDot').className = 'dot ' + (mode === 'online' ? 'online' : mode === 'conn' ? 'conn' : 'off');
     $('connText').textContent = text;
   }
-  function trackUrl(url) { state.objectUrls.push(url); return url; }
   function cleanupUrls() { state.objectUrls.forEach(u => URL.revokeObjectURL(u)); state.objectUrls = []; }
 
-  // ---------- Image Compression ----------
-  function compressImage(file, maxW = 1280, quality = 0.75) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      const tmpUrl = URL.createObjectURL(file);
+  function compressImage(fileOrBlob, maxW = 1280, quality = 0.74) {
+    return new Promise(resolve => {
+      const img = new Image(), url = URL.createObjectURL(fileOrBlob);
       img.onload = () => {
-        URL.revokeObjectURL(tmpUrl);
+        URL.revokeObjectURL(url);
         let w = img.width, h = img.height;
         if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
-        c.toBlob(blob => resolve(blob || file), 'image/jpeg', quality);
+        c.toBlob(b => resolve(b || fileOrBlob), 'image/jpeg', quality);
       };
-      img.onerror = () => { URL.revokeObjectURL(tmpUrl); resolve(file); };
-      img.src = tmpUrl;
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(fileOrBlob); };
+      img.src = url;
     });
   }
   const blobToDataURL = blob => new Promise(res => {
-    const r = new FileReader();
-    r.onload = () => res(r.result);
-    r.readAsDataURL(blob);
+    const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob);
   });
 
-  // ---------- Init UI ----------
+  // ---------- Init ----------
   async function init() {
     await openDB();
-    const savedProfile = await dbGet('meta', 'profile');
-    if (savedProfile) state.profile = savedProfile.value;
-    const savedTheme = await dbGet('meta', 'theme');
-    if (savedTheme) document.documentElement.dataset.theme = savedTheme.value;
-
+    const p = await dbGet('meta', 'profile'); if (p) state.profile = p.value;
+    const th = await dbGet('meta', 'theme'); if (th) document.documentElement.dataset.theme = th.value;
     $('profileName').value = state.profile.name || '';
-    renderAvatars();
-    renderEmojiPicker();
-    await renderHistory();
-
-    const params = new URLSearchParams(location.search);
-    const roomParam = params.get('room');
+    renderAvatars(); renderEmojiPicker(); await renderHistory();
+    const roomParam = new URLSearchParams(location.search).get('room');
     if (roomParam) $('joinCodeInput').value = roomParam.toUpperCase();
   }
   function renderAvatars() {
@@ -688,17 +700,13 @@
       `<button class="av-btn ${state.profile.avatar === a ? 'active' : ''}" data-av="${a}">${a}</button>`
     ).join('');
     $('avatarList').querySelectorAll('button').forEach(b => b.onclick = () => {
-      state.profile.avatar = b.dataset.av;
-      renderAvatars();
+      state.profile.avatar = b.dataset.av; renderAvatars();
     });
   }
   function renderEmojiPicker() {
     $('emojiPicker').innerHTML = EMOJIS.map(e => `<button class="emoji-item" data-e="${e}">${e}</button>`).join('');
     $('emojiPicker').querySelectorAll('button').forEach(b => b.onclick = () => {
-      const inp = $('msgInput');
-      inp.value += b.dataset.e;
-      inp.focus();
-      toggleSendMic();
+      const inp = $('msgInput'); inp.value += b.dataset.e; inp.focus(); toggleSendMic();
     });
   }
   async function renderHistory() {
@@ -708,25 +716,22 @@
     $('historySection').classList.remove('hidden');
     $('historyList').innerHTML = rooms.map(r => `
       <div class="history-item">
-        <span><strong>${escapeHtml(r.code)}</strong> <small style="color:var(--muted)">(${r.role || 'member'})</small></span>
+        <span><strong>${escapeHtml(r.code)}</strong> <small style="color:var(--muted)">(${r.role || 'Anggota'})</small></span>
         <button class="btn" style="width:auto;padding:4px 10px;font-size:12px" data-join="${escapeHtml(r.code)}">Masuk</button>
       </div>
     `).join('');
     $('historyList').querySelectorAll('button').forEach(b => b.onclick = () => {
-      $('joinCodeInput').value = b.dataset.join;
-      startRoom(false, b.dataset.join);
+      $('joinCodeInput').value = b.dataset.join; startRoom(false, b.dataset.join);
     });
   }
-
   function saveProfile() {
-    const name = ($('profileName').value.trim() || 'Teman-' + Math.floor(Math.random() * 99));
-    state.profile.name = name;
+    state.profile.name = $('profileName').value.trim() || 'Teman-' + Math.floor(Math.random() * 99);
     dbPut('meta', { key: 'profile', value: state.profile });
-    return name;
   }
 
-  // ---------- Room & PeerJS (Host-Relay) ----------
+  // ---------- PeerJS Room ----------
   async function startRoom(isHost, code) {
+    if (typeof Peer === 'undefined') { toast('PeerJS gagal dimuat. Periksa internet.'); return; }
     saveProfile();
     state.isHost = isHost;
     state.roomCode = (code || genCode()).toUpperCase();
@@ -734,7 +739,7 @@
 
     $('lobby').classList.add('hidden');
     $('app').classList.remove('hidden');
-    $('headerRoomTitle').textContent = `Room ${state.roomCode}`;
+    $('headerRoomTitle').textContent = state.roomCode;
     $('modalRoomCode').textContent = state.roomCode;
     setConnStatus('conn', 'Menghubungkan...');
 
@@ -743,9 +748,8 @@
     state.renderedCount = PAGE_SIZE;
     renderMessages(true);
 
-    const peerId = isHost ? `pulsechat-${state.roomCode}` : undefined;
     if (state.peer) { try { state.peer.destroy(); } catch {} }
-    state.peer = new Peer(peerId, { debug: 0 });
+    state.peer = new Peer(isHost ? `pulsechat-${state.roomCode}` : undefined, PEER_CONFIG);
 
     state.peer.on('open', id => {
       state.myId = id;
@@ -753,65 +757,50 @@
         state.members = [{ id, name: state.profile.name, avatar: state.profile.avatar, isHost: true }];
         updateMemberUI();
         setConnStatus('online', 'Host Online');
-        addSystemMsg(`Kamu membuat Room ${state.roomCode}`);
+        addSystemMsg(`Room ${state.roomCode} siap digunakan`);
       } else {
         connectToHost();
       }
     });
-
-    state.peer.on('connection', conn => {
-      if (!state.isHost) return;
-      setupHostIncomingConn(conn);
-    });
-
+    state.peer.on('connection', conn => { if (state.isHost) setupHostIncomingConn(conn); });
     state.peer.on('call', call => handleIncomingCall(call));
-
     state.peer.on('error', err => {
       if (err.type === 'unavailable-id') {
-        toast('Room sudah dipakai Host lain. Coba gabung sebagai anggota.');
+        toast('Kode Room sedang dipakai Host lain.');
         setConnStatus('off', 'ID Terpakai');
       } else if (err.type === 'peer-unavailable') {
-        toast('Room / Host tidak ditemukan atau sedang offline.');
-        setConnStatus('off', 'Host Offline');
+        toast('Host tidak ditemukan / offline.');
+        setConnStatus('off', 'Offline');
       } else {
-        toast('Koneksi: ' + (err.message || err.type));
+        toast('Koneksi: ' + (err.type || err.message));
       }
     });
   }
-
   function connectToHost() {
-    setConnStatus('conn', 'Menyambung ke Host...');
-    const hostId = `pulsechat-${state.roomCode}`;
-    const conn = state.peer.connect(hostId, { reliable: true });
+    setConnStatus('conn', 'Menyambung...');
+    const conn = state.peer.connect(`pulsechat-${state.roomCode}`, { reliable: true });
     state.hostConn = conn;
-
     conn.on('open', () => {
       setConnStatus('online', 'Online');
       conn.send({ type: 'join', user: { id: state.myId, name: state.profile.name, avatar: state.profile.avatar } });
     });
-    conn.on('data', data => handlePacket(data, conn.peer));
+    conn.on('data', d => handlePacket(d));
     conn.on('close', () => {
-      setConnStatus('off', 'Host Terputus');
-      addSystemMsg('Koneksi ke Host terputus. Mencoba menyambung ulang...');
-      setTimeout(() => { if (!state.isHost && state.peer && !state.peer.destroyed) connectToHost(); }, 3500);
+      setConnStatus('off', 'Terputus');
+      addSystemMsg('Koneksi terputus, menyambung ulang...');
+      setTimeout(() => { if (!state.isHost && state.peer && !state.peer.destroyed) connectToHost(); }, 3000);
     });
   }
-
   function setupHostIncomingConn(conn) {
-    conn.on('data', data => {
-      if (data.type === 'join') {
-        const u = data.user;
-        state.clientConns.set(conn.peer, { conn, name: u.name, avatar: u.avatar });
+    conn.on('data', d => {
+      if (d.type === 'join') {
+        state.clientConns.set(conn.peer, { conn, name: d.user.name, avatar: d.user.avatar });
         rebuildMembers();
-        const sys = { type: 'system', text: `${u.name} bergabung ke obrolan`, ts: Date.now() };
-        broadcastFromHost(sys);
-        addSystemMsg(sys.text);
-        broadcastMembers();
+        const sys = { type: 'system', text: `${d.user.name} bergabung`, ts: Date.now() };
+        broadcastFromHost(sys); addSystemMsg(sys.text); broadcastMembers();
       } else {
-        handlePacket(data, conn.peer);
-        if (['chat', 'typing', 'chunk', 'call-signal'].includes(data.type)) {
-          broadcastFromHost(data, conn.peer);
-        }
+        handlePacket(d);
+        if (['chat', 'typing', 'chunk', 'call-signal'].includes(d.type)) broadcastFromHost(d, conn.peer);
       }
     });
     conn.on('close', () => {
@@ -819,41 +808,27 @@
       state.clientConns.delete(conn.peer);
       if (info) {
         rebuildMembers();
-        const sys = { type: 'system', text: `${info.name} keluar dari obrolan`, ts: Date.now() };
-        broadcastFromHost(sys);
-        addSystemMsg(sys.text);
-        broadcastMembers();
+        const sys = { type: 'system', text: `${info.name} keluar`, ts: Date.now() };
+        broadcastFromHost(sys); addSystemMsg(sys.text); broadcastMembers();
       }
     });
   }
-
   function rebuildMembers() {
     state.members = [{ id: state.myId, name: state.profile.name, avatar: state.profile.avatar, isHost: true }];
     state.clientConns.forEach((v, k) => state.members.push({ id: k, name: v.name, avatar: v.avatar, isHost: false }));
     updateMemberUI();
   }
-  function broadcastMembers() {
-    broadcastFromHost({ type: 'members', members: state.members });
-  }
-  function broadcastFromHost(payload, excludePeerId = null) {
-    state.clientConns.forEach((v, k) => {
-      if (k !== excludePeerId && v.conn.open) v.conn.send(payload);
-    });
+  const broadcastMembers = () => broadcastFromHost({ type: 'members', members: state.members });
+  function broadcastFromHost(payload, exclude = null) {
+    state.clientConns.forEach((v, k) => { if (k !== exclude && v.conn.open) v.conn.send(payload); });
   }
   function sendPacket(payload) {
-    if (state.isHost) {
-      broadcastFromHost(payload);
-    } else if (state.hostConn && state.hostConn.open) {
-      state.hostConn.send(payload);
-    } else {
-      toast('Belum terhubung ke Host.');
-      return false;
-    }
-    return true;
+    if (state.isHost) { broadcastFromHost(payload); return true; }
+    if (state.hostConn && state.hostConn.open) { state.hostConn.send(payload); return true; }
+    toast('Belum terhubung.'); return false;
   }
-
   function updateMemberUI() {
-    $('memberCountBadge').textContent = `• ${state.members.length} online`;
+    $('memberCountBadge').textContent = `• ${state.members.length}`;
     $('modalMemberCount').textContent = state.members.length;
     $('memberList').innerHTML = state.members.map(m => `
       <div class="member-item">
@@ -863,38 +838,20 @@
     `).join('');
   }
 
-  // ---------- Packet Handling ----------
-  function handlePacket(data, fromId) {
-    switch (data.type) {
-      case 'members':
-        state.members = data.members || [];
-        updateMemberUI();
-        break;
-      case 'system':
-        addSystemMsg(data.text, data.ts);
-        break;
-      case 'typing':
-        handleTypingPacket(data);
-        break;
-      case 'chat':
-        receiveMessage(data.msg);
-        break;
-      case 'chunk':
-        receiveChunk(data);
-        break;
-      case 'call-signal':
-        if (data.action === 'end') endCall(false);
-        break;
-    }
+  // ---------- Packets ----------
+  function handlePacket(d) {
+    if (d.type === 'members') { state.members = d.members || []; updateMemberUI(); }
+    else if (d.type === 'system') addSystemMsg(d.text, d.ts);
+    else if (d.type === 'typing') handleTypingPacket(d);
+    else if (d.type === 'chat') receiveMessage(d.msg);
+    else if (d.type === 'chunk') receiveChunk(d);
+    else if (d.type === 'call-signal' && d.action === 'end') endCall(false);
   }
-
   function handleTypingPacket(d) {
     if (d.senderId === state.myId) return;
-    const prev = state.typingMap.get(d.senderId);
-    if (prev) clearTimeout(prev.timer);
-    if (!d.active) {
-      state.typingMap.delete(d.senderId);
-    } else {
+    const prev = state.typingMap.get(d.senderId); if (prev) clearTimeout(prev.timer);
+    if (!d.active) state.typingMap.delete(d.senderId);
+    else {
       const timer = setTimeout(() => { state.typingMap.delete(d.senderId); renderTyping(); }, 3000);
       state.typingMap.set(d.senderId, { name: d.name, mode: d.mode || 'mengetik', timer });
     }
@@ -905,20 +862,18 @@
     if (!arr.length) { $('typingBar').textContent = ''; return; }
     const names = arr.map(x => x.name);
     const mode = arr[0].mode === 'recording' ? 'merekam audio...' : 'mengetik...';
-    $('typingBar').textContent = names.length === 1 ? `${names[0]} sedang ${mode}` : `${names.slice(0,2).join(' & ')} sedang ${mode}`;
+    $('typingBar').textContent = names.length === 1 ? `${names[0]} ${mode}` : `${names.slice(0,2).join(' & ')} ${mode}`;
   }
-
   async function receiveMessage(msg) {
     if (state.messages.some(m => m.uid === msg.uid)) return;
     msg.roomCode = state.roomCode;
     state.messages.push(msg);
     await dbPut('messages', msg);
-    playBeep(760, 0.08, 0.07);
+    playBeep(760, 0.07, 0.06);
     renderMessages(true);
   }
-  async function addSystemMsg(text, ts = Date.now()) {
-    const msg = { uid: 'sys-' + ts + '-' + Math.random().toString(36).slice(2,6), roomCode: state.roomCode, kind: 'system', text, ts };
-    state.messages.push(msg);
+  function addSystemMsg(text, ts = Date.now()) {
+    state.messages.push({ uid: 'sys-' + ts + '-' + Math.random().toString(36).slice(2,6), roomCode: state.roomCode, kind: 'system', text, ts });
     renderMessages(true);
   }
 
@@ -929,7 +884,7 @@
     const baseMsg = {
       uid, roomCode: state.roomCode, kind, senderId: state.myId,
       senderName: state.profile.name, senderAvatar: state.profile.avatar,
-      fileName: name, mime, size, replyTo: state.replyTo, ts: Date.now(), status: 'sent', ...extra
+      fileName: name, mime, size, replyTo: state.replyTo, ts: Date.now(), ...extra
     };
     const localMsg = { ...baseMsg, dataUrl };
     state.messages.push(localMsg);
@@ -939,41 +894,31 @@
 
     const total = Math.ceil(dataUrl.length / CHUNK_SIZE);
     for (let i = 0; i < total; i++) {
-      const part = dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-      sendPacket({ type: 'chunk', transferId, index: i, total, part, meta: i === 0 ? baseMsg : null });
+      sendPacket({ type: 'chunk', transferId, index: i, total, part: dataUrl.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE), meta: i === 0 ? baseMsg : null });
     }
   }
   function receiveChunk(pkt) {
     let buf = state.chunkBuffers.get(pkt.transferId);
-    if (!buf) {
-      buf = { parts: new Array(pkt.total), got: 0, meta: pkt.meta };
-      state.chunkBuffers.set(pkt.transferId, buf);
-    }
+    if (!buf) { buf = { parts: new Array(pkt.total), got: 0, meta: pkt.meta }; state.chunkBuffers.set(pkt.transferId, buf); }
     if (pkt.meta) buf.meta = pkt.meta;
-    if (!buf.parts[pkt.index]) {
-      buf.parts[pkt.index] = pkt.part;
-      buf.got++;
-    }
+    if (!buf.parts[pkt.index]) { buf.parts[pkt.index] = pkt.part; buf.got++; }
     if (buf.got === pkt.total && buf.meta) {
       state.chunkBuffers.delete(pkt.transferId);
-      const msg = { ...buf.meta, dataUrl: buf.parts.join('') };
-      receiveMessage(msg);
+      receiveMessage({ ...buf.meta, dataUrl: buf.parts.join('') });
     }
   }
 
-  // ---------- Render Messages (Lazy Paginated) ----------
+  // ---------- Render ----------
   function renderMessages(scrollBottom = false) {
-    const box = $('messages');
-    const q = state.searchQuery.trim().toLowerCase();
+    const box = $('messages'), q = state.searchQuery.trim().toLowerCase();
     const list = q
       ? state.messages.filter(m => (m.text || '').toLowerCase().includes(q) || (m.senderName || '').toLowerCase().includes(q) || (m.fileName || '').toLowerCase().includes(q))
       : state.messages;
 
-    const total = list.length;
-    const start = Math.max(0, total - state.renderedCount);
+    const start = Math.max(0, list.length - state.renderedCount);
     const slice = list.slice(start);
-
     const frag = document.createDocumentFragment();
+
     if (start > 0 && !q) {
       const btn = document.createElement('button');
       btn.className = 'load-more';
@@ -987,173 +932,159 @@
       const dLabel = fmtDateLabel(m.ts);
       if (dLabel !== lastDate) {
         lastDate = dLabel;
-        const sep = document.createElement('div');
-        sep.className = 'date-sep';
-        sep.textContent = dLabel;
+        const sep = document.createElement('div'); sep.className = 'date-sep'; sep.textContent = dLabel;
         frag.appendChild(sep);
       }
       if (m.kind === 'system') {
-        const s = document.createElement('div');
-        s.className = 'sys-msg';
-        s.textContent = m.text;
-        frag.appendChild(s);
-        return;
+        const s = document.createElement('div'); s.className = 'sys-msg'; s.textContent = m.text;
+        frag.appendChild(s); return;
       }
       const isOut = m.senderId === state.myId;
-      const row = document.createElement('div');
-      row.className = `msg-row ${isOut ? 'out' : 'in'}`;
-
+      const row = document.createElement('div'); row.className = `msg-row ${isOut ? 'out' : 'in'}`;
       if (!isOut) {
-        const av = document.createElement('div');
-        av.className = 'msg-av';
-        av.textContent = m.senderAvatar || '👤';
+        const av = document.createElement('div'); av.className = 'msg-av'; av.textContent = m.senderAvatar || '👤';
         row.appendChild(av);
       }
-
-      const b = document.createElement('div');
-      b.className = 'bubble';
-
+      const b = document.createElement('div'); b.className = 'bubble';
       if (!isOut) {
-        const sn = document.createElement('div');
-        sn.className = 'sender-name';
-        sn.style.color = colorForName(m.senderName);
-        sn.textContent = m.senderName || 'Teman';
+        const sn = document.createElement('div'); sn.className = 'sender-name';
+        sn.style.color = colorForName(m.senderName); sn.textContent = m.senderName || 'Teman';
         b.appendChild(sn);
       }
       if (m.replyTo) {
-        const rb = document.createElement('div');
-        rb.className = 'reply-box';
+        const rb = document.createElement('div'); rb.className = 'reply-box';
         rb.innerHTML = `<strong>${escapeHtml(m.replyTo.senderName)}</strong>: ${escapeHtml(m.replyTo.preview)}`;
         b.appendChild(rb);
       }
 
       if (m.kind === 'text') {
-        const tx = document.createElement('div');
-        tx.className = 'msg-text';
-        tx.innerHTML = linkifyAndMention(m.text || '');
+        const tx = document.createElement('div'); tx.className = 'msg-text'; tx.innerHTML = linkifyAndMention(m.text || '');
         b.appendChild(tx);
       } else if (m.kind === 'image') {
-        const img = document.createElement('img');
-        img.className = 'media-img';
-        img.loading = 'lazy';
-        img.src = m.dataUrl;
+        const img = document.createElement('img'); img.className = 'media-img'; img.loading = 'lazy'; img.src = m.dataUrl;
         img.onclick = () => openLightbox(m.dataUrl, m.fileName || 'foto.jpg');
         b.appendChild(img);
       } else if (m.kind === 'video') {
-        const vid = document.createElement('video');
-        vid.className = 'media-vid';
-        vid.controls = true;
-        vid.preload = 'metadata';
-        vid.src = m.dataUrl;
+        const vid = document.createElement('video'); vid.className = 'media-vid'; vid.controls = true; vid.preload = 'metadata'; vid.src = m.dataUrl;
         b.appendChild(vid);
       } else if (m.kind === 'voice') {
         b.appendChild(buildVoicePlayer(m));
       } else if (m.kind === 'file') {
-        const fc = document.createElement('div');
-        fc.className = 'file-card';
+        const fc = document.createElement('div'); fc.className = 'file-card';
         fc.innerHTML = `
-          <div class="file-icon">📄</div>
           <div class="file-info">
             <div class="file-name">${escapeHtml(m.fileName || 'file')}</div>
             <div class="file-size">${fmtBytes(m.size || 0)}</div>
           </div>
-          <a href="${m.dataUrl}" download="${escapeHtml(m.fileName || 'file')}" class="icon-btn" title="Download">⬇️</a>
+          <a href="${m.dataUrl}" download="${escapeHtml(m.fileName || 'file')}" class="icon-btn" title="Unduh">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </a>
         `;
         b.appendChild(fc);
       }
 
-      const meta = document.createElement('div');
-      meta.className = 'msg-meta';
+      const meta = document.createElement('div'); meta.className = 'msg-meta';
       meta.innerHTML = `<span>${fmtTime(m.ts)}</span>${isOut ? '<span>✓✓</span>' : ''}`;
       b.appendChild(meta);
 
-      const acts = document.createElement('div');
-      acts.className = 'msg-actions';
-      const rBtn = document.createElement('button');
-      rBtn.textContent = 'Balas';
-      rBtn.onclick = () => setReply(m);
-      const dBtn = document.createElement('button');
-      dBtn.textContent = 'Hapus';
+      const acts = document.createElement('div'); acts.className = 'msg-actions';
+      const rBtn = document.createElement('button'); rBtn.textContent = 'Balas'; rBtn.onclick = () => setReply(m);
+      const dBtn = document.createElement('button'); dBtn.textContent = 'Hapus';
       dBtn.onclick = async () => {
         state.messages = state.messages.filter(x => x.uid !== m.uid);
-        await dbDelMsg(m.uid);
-        renderMessages(false);
+        await dbDelMsg(m.uid); renderMessages(false);
       };
-      acts.append(rBtn, dBtn);
-      b.appendChild(acts);
-
-      row.appendChild(b);
-      frag.appendChild(row);
+      acts.append(rBtn, dBtn); b.appendChild(acts);
+      row.appendChild(b); frag.appendChild(row);
     });
 
-    box.innerHTML = '';
-    box.appendChild(frag);
+    box.innerHTML = ''; box.appendChild(frag);
     if (scrollBottom) box.scrollTop = box.scrollHeight;
   }
 
   function buildVoicePlayer(m) {
-    const wrap = document.createElement('div');
-    wrap.className = 'vn-player';
-    const audio = new Audio(m.dataUrl);
-    audio.preload = 'metadata';
-    const speeds = [1, 1.5, 2];
-    let si = 0;
+    const wrap = document.createElement('div'); wrap.className = 'vn-player';
+    const audio = new Audio(m.dataUrl); audio.preload = 'metadata';
+    const speeds = [1, 1.5, 2]; let si = 0;
+    const playSvg = '<svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    const pauseSvg = '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
     wrap.innerHTML = `
-      <button class="vn-play">▶</button>
+      <button class="vn-play">${playSvg}</button>
       <div class="vn-mid">
         <input type="range" class="vn-range" min="0" max="100" value="0" />
         <div class="vn-bottom"><span class="vn-cur">00:00</span><span class="vn-dur">${fmtDur(m.duration || 0)}</span></div>
       </div>
       <button class="vn-speed">1x</button>
     `;
-    const playBtn = wrap.querySelector('.vn-play');
-    const range = wrap.querySelector('.vn-range');
-    const curEl = wrap.querySelector('.vn-cur');
-    const durEl = wrap.querySelector('.vn-dur');
-    const spdBtn = wrap.querySelector('.vn-speed');
-
+    const playBtn = wrap.querySelector('.vn-play'), range = wrap.querySelector('.vn-range'),
+          curEl = wrap.querySelector('.vn-cur'), durEl = wrap.querySelector('.vn-dur'), spdBtn = wrap.querySelector('.vn-speed');
     playBtn.onclick = () => {
-      if (audio.paused) { audio.play(); playBtn.textContent = '⏸'; }
-      else { audio.pause(); playBtn.textContent = '▶'; }
+      if (audio.paused) { audio.play(); playBtn.innerHTML = pauseSvg; }
+      else { audio.pause(); playBtn.innerHTML = playSvg; }
     };
     audio.onloadedmetadata = () => { if (isFinite(audio.duration)) durEl.textContent = fmtDur(audio.duration); };
-    audio.ontimeupdate = () => {
-      curEl.textContent = fmtDur(audio.currentTime);
-      if (audio.duration) range.value = (audio.currentTime / audio.duration) * 100;
-    };
-    audio.onended = () => { playBtn.textContent = '▶'; range.value = 0; curEl.textContent = '00:00'; };
+    audio.ontimeupdate = () => { curEl.textContent = fmtDur(audio.currentTime); if (audio.duration) range.value = (audio.currentTime / audio.duration) * 100; };
+    audio.onended = () => { playBtn.innerHTML = playSvg; range.value = 0; curEl.textContent = '00:00'; };
     range.oninput = () => { if (audio.duration) audio.currentTime = (range.value / 100) * audio.duration; };
     spdBtn.onclick = () => { si = (si + 1) % speeds.length; audio.playbackRate = speeds[si]; spdBtn.textContent = speeds[si] + 'x'; };
     return wrap;
   }
 
-  // ---------- Sending ----------
+  // ---------- Live Foto (Camera Capture) ----------
+  async function openLiveCam() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Kamera butuh HTTPS / localhost.'); return;
+    }
+    try {
+      stopStream(state.camStream);
+      state.camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: state.camFacing, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      $('camVideo').srcObject = state.camStream;
+      $('camModal').classList.remove('hidden');
+    } catch {
+      toast('Izin kamera ditolak atau tidak tersedia.');
+    }
+  }
+  function closeLiveCam() {
+    stopStream(state.camStream);
+    state.camStream = null;
+    $('camVideo').srcObject = null;
+    $('camModal').classList.add('hidden');
+  }
+  function captureLivePhoto() {
+    const v = $('camVideo');
+    if (!v.videoWidth) return;
+    const c = document.createElement('canvas');
+    let w = v.videoWidth, h = v.videoHeight;
+    if (w > 1280) { h = Math.round(h * (1280 / w)); w = 1280; }
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(v, 0, 0, w, h);
+    c.toBlob(async blob => {
+      closeLiveCam();
+      if (!blob) return;
+      const dataUrl = await blobToDataURL(blob);
+      await sendMediaChunked('image', `live-${Date.now()}.jpg`, 'image/jpeg', blob.size, dataUrl);
+    }, 'image/jpeg', 0.78);
+  }
+
+  // ---------- Sending Text & Voice ----------
   async function sendText() {
-    const inp = $('msgInput');
-    const text = inp.value.trim();
+    const inp = $('msgInput'), text = inp.value.trim();
     if (!text) return;
-    inp.value = '';
-    inp.style.height = 'auto';
-    toggleSendMic();
+    inp.value = ''; inp.style.height = 'auto'; toggleSendMic();
     const msg = {
       uid: 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2,7),
-      roomCode: state.roomCode,
-      kind: 'text',
-      senderId: state.myId,
-      senderName: state.profile.name,
-      senderAvatar: state.profile.avatar,
-      text,
-      replyTo: state.replyTo,
-      ts: Date.now()
+      roomCode: state.roomCode, kind: 'text',
+      senderId: state.myId, senderName: state.profile.name, senderAvatar: state.profile.avatar,
+      text, replyTo: state.replyTo, ts: Date.now()
     };
-    state.messages.push(msg);
-    await dbPut('messages', msg);
-    clearReply();
-    renderMessages(true);
+    state.messages.push(msg); await dbPut('messages', msg);
+    clearReply(); renderMessages(true);
     sendPacket({ type: 'chat', msg });
     sendTyping(false);
   }
-
   let typingTo = null;
   function sendTyping(active, mode = 'mengetik') {
     sendPacket({ type: 'typing', senderId: state.myId, name: state.profile.name, active, mode });
@@ -1166,21 +1097,16 @@
     $('replyPreview').classList.remove('hidden');
     $('msgInput').focus();
   }
-  function clearReply() {
-    state.replyTo = null;
-    $('replyPreview').classList.add('hidden');
-  }
+  function clearReply() { state.replyTo = null; $('replyPreview').classList.add('hidden'); }
   function toggleSendMic() {
     const hasText = $('msgInput').value.trim().length > 0;
     $('sendBtn').classList.toggle('hidden', !hasText);
     $('micBtn').classList.toggle('hidden', hasText);
   }
 
-  // ---------- Voice Note Recording ----------
   async function startVoiceRec() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast('Mikrofon membutuhkan HTTPS / localhost.');
-      return;
+      toast('Mikrofon butuh HTTPS / localhost.'); return;
     }
     try {
       state.recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -1191,25 +1117,17 @@
       state.recorder.ondataavailable = e => { if (e.data.size) state.recChunks.push(e.data); };
       state.recorder.start();
       state.recStart = Date.now();
-      $('normalComposer').classList.add('hidden');
-      $('recBar').classList.remove('hidden');
+      $('normalComposer').classList.add('hidden'); $('recBar').classList.remove('hidden');
       $('recTimer').textContent = '00:00';
       sendTyping(true, 'recording');
-      state.recTimerInt = setInterval(() => {
-        $('recTimer').textContent = fmtDur((Date.now() - state.recStart) / 1000);
-      }, 500);
-    } catch {
-      toast('Izin mikrofon ditolak atau tidak tersedia.');
-    }
+      state.recTimerInt = setInterval(() => { $('recTimer').textContent = fmtDur((Date.now() - state.recStart) / 1000); }, 500);
+    } catch { toast('Izin mikrofon ditolak.'); }
   }
-  function stopStream(stream) { if (stream) stream.getTracks().forEach(t => t.stop()); }
   function cancelVoiceRec() {
     clearInterval(state.recTimerInt);
     if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
-    stopStream(state.recStream);
-    state.recChunks = [];
-    $('recBar').classList.add('hidden');
-    $('normalComposer').classList.remove('hidden');
+    stopStream(state.recStream); state.recChunks = [];
+    $('recBar').classList.add('hidden'); $('normalComposer').classList.remove('hidden');
     sendTyping(false);
   }
   function sendVoiceRec() {
@@ -1220,8 +1138,7 @@
       const mime = state.recorder.mimeType || 'audio/webm';
       const blob = new Blob(state.recChunks, { type: mime });
       stopStream(state.recStream);
-      $('recBar').classList.add('hidden');
-      $('normalComposer').classList.remove('hidden');
+      $('recBar').classList.add('hidden'); $('normalComposer').classList.remove('hidden');
       sendTyping(false);
       if (blob.size < 400) return;
       const dataUrl = await blobToDataURL(blob);
@@ -1230,61 +1147,49 @@
     state.recorder.stop();
   }
 
-  // ---------- Calls (WebRTC) ----------
+  // ---------- Calls ----------
   async function startCall(video = false) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      toast('Panggilan membutuhkan HTTPS / localhost.');
-      return;
+      toast('Panggilan butuh HTTPS / localhost.'); return;
     }
     const targets = state.members.filter(m => m.id !== state.myId).slice(0, 3);
-    if (!targets.length) { toast('Belum ada teman online di room ini.'); return; }
+    if (!targets.length) { toast('Belum ada teman online.'); return; }
     try {
-      state.isVideoCall = video;
-      const constraints = video
-        ? { audio: true, video: { facingMode: state.facingMode, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } } }
-        : { audio: true, video: false };
-      state.localStream = await navigator.mediaDevices.getUserMedia(constraints);
+      state.localStream = await navigator.mediaDevices.getUserMedia(
+        video ? { audio: true, video: { facingMode: state.facingMode, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } } }
+              : { audio: true, video: false }
+      );
       openCallUI(video);
       targets.forEach(t => {
         const call = state.peer.call(t.id, state.localStream, { metadata: { name: state.profile.name, avatar: state.profile.avatar, video } });
         attachCallEvents(call, t.name);
       });
-    } catch {
-      toast('Izin kamera/mikrofon ditolak.');
-    }
+    } catch { toast('Izin kamera/mikrofon ditolak.'); }
   }
   function handleIncomingCall(call) {
     state.incomingCall = call;
-    const meta = call.metadata || {};
-    $('incomingName').textContent = meta.name || 'Teman';
-    $('incomingAv').textContent = meta.avatar || '📞';
-    $('incomingType').textContent = meta.video ? 'Video Call Masuk...' : 'Telepon Suara Masuk...';
+    const m = call.metadata || {};
+    $('incomingName').textContent = m.name || 'Teman';
+    $('incomingAv').textContent = m.avatar || '';
+    $('incomingType').textContent = m.video ? 'Video Call Masuk' : 'Telepon Suara Masuk';
     $('incomingCallModal').classList.remove('hidden');
     startRing();
   }
   async function acceptIncomingCall() {
-    const call = state.incomingCall;
-    if (!call) return;
-    stopRing();
-    $('incomingCallModal').classList.add('hidden');
+    const call = state.incomingCall; if (!call) return;
+    stopRing(); $('incomingCallModal').classList.add('hidden');
     const video = !!(call.metadata && call.metadata.video);
-    state.isVideoCall = video;
     try {
       if (!state.localStream) {
         state.localStream = await navigator.mediaDevices.getUserMedia(
-          video
-            ? { audio: true, video: { facingMode: state.facingMode, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } } }
-            : { audio: true, video: false }
+          video ? { audio: true, video: { facingMode: state.facingMode, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 24 } } }
+                : { audio: true, video: false }
         );
       }
-      openCallUI(video);
-      call.answer(state.localStream);
+      openCallUI(video); call.answer(state.localStream);
       attachCallEvents(call, (call.metadata && call.metadata.name) || 'Teman');
       state.incomingCall = null;
-    } catch {
-      toast('Izin kamera/mikrofon ditolak.');
-      call.close();
-    }
+    } catch { toast('Izin kamera/mikrofon ditolak.'); call.close(); }
   }
   function openCallUI(video) {
     $('callOverlay').classList.remove('hidden');
@@ -1293,58 +1198,42 @@
     $('localPip').classList.toggle('hidden', !video);
     $('toggleCamBtn').classList.toggle('hidden', !video);
     $('flipCamBtn').classList.toggle('hidden', !video);
-    state.callStart = Date.now();
-    clearInterval(state.callTimerInt);
-    state.callTimerInt = setInterval(() => {
-      $('callDuration').textContent = fmtDur((Date.now() - state.callStart) / 1000);
-    }, 1000);
+    state.callStart = Date.now(); clearInterval(state.callTimerInt);
+    state.callTimerInt = setInterval(() => { $('callDuration').textContent = fmtDur((Date.now() - state.callStart) / 1000); }, 1000);
   }
   function attachCallEvents(call, label) {
     state.calls.set(call.peer, call);
-    call.on('stream', remoteStream => {
+    call.on('stream', rs => {
       if ($('vid-' + call.peer)) return;
-      const tile = document.createElement('div');
-      tile.className = 'vid-tile';
-      tile.id = 'vid-' + call.peer;
-      const v = document.createElement('video');
-      v.autoplay = true; v.playsInline = true; v.srcObject = remoteStream;
-      const lbl = document.createElement('div');
-      lbl.className = 'vid-label';
-      lbl.textContent = label;
-      tile.append(v, lbl);
-      $('remoteVideos').appendChild(tile);
+      const tile = document.createElement('div'); tile.className = 'vid-tile'; tile.id = 'vid-' + call.peer;
+      const v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.srcObject = rs;
+      const lbl = document.createElement('div'); lbl.className = 'vid-label'; lbl.textContent = label;
+      tile.append(v, lbl); $('remoteVideos').appendChild(tile);
     });
     call.on('close', () => {
-      const t = $('vid-' + call.peer);
-      if (t) t.remove();
+      const t = $('vid-' + call.peer); if (t) t.remove();
       state.calls.delete(call.peer);
       if (state.calls.size === 0) endCall(false);
     });
   }
   function endCall(notify = true) {
-    stopRing();
-    clearInterval(state.callTimerInt);
+    stopRing(); clearInterval(state.callTimerInt);
     if (notify) sendPacket({ type: 'call-signal', action: 'end' });
-    state.calls.forEach(c => { try { c.close(); } catch {} });
-    state.calls.clear();
-    stopStream(state.localStream);
-    state.localStream = null;
+    state.calls.forEach(c => { try { c.close(); } catch {} }); state.calls.clear();
+    stopStream(state.localStream); state.localStream = null;
     $('remoteVideos').innerHTML = '';
-    $('callOverlay').classList.add('hidden');
-    $('localPip').classList.add('hidden');
+    $('callOverlay').classList.add('hidden'); $('localPip').classList.add('hidden');
   }
 
-  // ---------- Lightbox & Modals ----------
+  // ---------- Global Helpers ----------
   window.openLightbox = (src, name) => {
-    $('lightboxImg').src = src;
-    $('lightboxDl').href = src;
-    $('lightboxDl').download = name;
+    $('lightboxImg').src = src; $('lightboxDl').href = src; $('lightboxDl').download = name;
     $('lightbox').classList.remove('hidden');
   };
   window.closeLightbox = () => $('lightbox').classList.add('hidden');
   window.closeModal = id => $(id).classList.add('hidden');
 
-  // ---------- Event Bindings ----------
+  // ---------- Events ----------
   function toggleTheme() {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
@@ -1352,30 +1241,24 @@
   }
   $('themeBtnLobby').onclick = toggleTheme;
   $('themeBtnApp').onclick = toggleTheme;
-
   $('createRoomBtn').onclick = () => startRoom(true, genCode());
   $('joinRoomBtn').onclick = () => {
     const code = $('joinCodeInput').value.trim().toUpperCase();
-    if (!code) { toast('Masukkan Kode Room terlebih dahulu.'); return; }
+    if (!code) { toast('Masukkan Kode Room.'); return; }
     startRoom(false, code);
   };
   $('backLobbyBtn').onclick = () => {
-    endCall(false);
+    endCall(false); closeLiveCam();
     if (state.peer) { try { state.peer.destroy(); } catch {} state.peer = null; }
-    $('app').classList.add('hidden');
-    $('lobby').classList.remove('hidden');
+    $('app').classList.add('hidden'); $('lobby').classList.remove('hidden');
     renderHistory();
   };
 
   $('sendBtn').onclick = sendText;
   $('msgInput').addEventListener('input', () => {
-    const el = $('msgInput');
-    el.style.height = 'auto';
-    el.style.height = Math.min(110, el.scrollHeight) + 'px';
-    toggleSendMic();
-    sendTyping(true, 'mengetik');
-    clearTimeout(typingTo);
-    typingTo = setTimeout(() => sendTyping(false), 1800);
+    const el = $('msgInput'); el.style.height = 'auto'; el.style.height = Math.min(105, el.scrollHeight) + 'px';
+    toggleSendMic(); sendTyping(true, 'mengetik');
+    clearTimeout(typingTo); typingTo = setTimeout(() => sendTyping(false), 1800);
   });
   $('msgInput').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(); }
@@ -1383,23 +1266,20 @@
 
   $('emojiBtn').onclick = () => $('emojiPicker').classList.toggle('hidden');
   $('replyCancelBtn').onclick = clearReply;
+  $('camBtn').onclick = openLiveCam;
+  $('camCloseBtn').onclick = closeLiveCam;
+  $('camFlipBtn').onclick = () => { state.camFacing = state.camFacing === 'environment' ? 'user' : 'environment'; openLiveCam(); };
+  $('shutterBtn').onclick = captureLivePhoto;
+
   $('attachBtn').onclick = () => $('fileInput').click();
   $('fileInput').onchange = async e => {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > 15 * 1024 * 1024) { toast('Ukuran file maksimal 15 MB agar stabil.'); return; }
-    let targetBlob = file;
-    let kind = 'file';
-    if (file.type.startsWith('image/')) {
-      kind = 'image';
-      toast('Mengompres foto...');
-      targetBlob = await compressImage(file);
-    } else if (file.type.startsWith('video/')) {
-      kind = 'video';
-    }
-    const dataUrl = await blobToDataURL(targetBlob);
-    await sendMediaChunked(kind, file.name, targetBlob.type || file.type, targetBlob.size, dataUrl);
+    const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { toast('Maksimal 15 MB agar stabil.'); return; }
+    let blob = file, kind = 'file';
+    if (file.type.startsWith('image/')) { kind = 'image'; toast('Mengompres foto...'); blob = await compressImage(file); }
+    else if (file.type.startsWith('video/')) kind = 'video';
+    const dataUrl = await blobToDataURL(blob);
+    await sendMediaChunked(kind, file.name, blob.type || file.type, blob.size, dataUrl);
   };
 
   $('micBtn').onclick = startVoiceRec;
@@ -1411,93 +1291,74 @@
     if (!$('searchBar').classList.contains('hidden')) $('searchInput').focus();
   };
   $('searchCloseBtn').onclick = () => {
-    $('searchBar').classList.add('hidden');
-    $('searchInput').value = '';
-    state.searchQuery = '';
-    renderMessages(true);
+    $('searchBar').classList.add('hidden'); $('searchInput').value = ''; state.searchQuery = ''; renderMessages(true);
   };
   $('searchInput').oninput = e => { state.searchQuery = e.target.value; renderMessages(false); };
 
   $('menuBtn').onclick = () => $('menuModal').classList.remove('hidden');
   $('memberCountBadge').onclick = () => $('menuModal').classList.remove('hidden');
-  $('copyCodeBtn').onclick = () => { navigator.clipboard?.writeText(state.roomCode); toast('Kode Room disalin!'); };
+  $('copyCodeBtn').onclick = () => { navigator.clipboard?.writeText(state.roomCode); toast('Kode disalin.'); };
   $('shareLinkBtn').onclick = () => {
     const url = `${location.origin}${location.pathname}?room=${state.roomCode}`;
-    if (navigator.share) navigator.share({ title: 'PulseChat', text: `Gabung ke Room ${state.roomCode}`, url }).catch(() => {});
-    else { navigator.clipboard?.writeText(url); toast('Link undangan disalin!'); }
+    if (navigator.share) navigator.share({ title: 'PulseChat', text: `Gabung Room ${state.roomCode}`, url }).catch(() => {});
+    else { navigator.clipboard?.writeText(url); toast('Link disalin.'); }
   };
   $('muteNotifBtn').onclick = () => {
     state.soundOn = !state.soundOn;
-    $('muteNotifBtn').textContent = `🔔 Notifikasi Suara: ${state.soundOn ? 'ON' : 'OFF'}`;
+    $('muteNotifBtn').textContent = `Suara Notifikasi: ${state.soundOn ? 'ON' : 'OFF'}`;
   };
   $('exportChatBtn').onclick = () => {
     const blob = new Blob([JSON.stringify(state.messages, null, 2)], { type: 'application/json' });
-    const url = trackUrl(URL.createObjectURL(blob));
-    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = `pulsechat-${state.roomCode}.json`; a.click();
-    toast('Riwayat chat diekspor.');
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Chat diekspor.');
   };
   $('importChatBtn').onclick = () => $('importFileInput').click();
   $('importFileInput').onchange = async e => {
-    const f = e.target.files[0]; e.target.value = '';
-    if (!f) return;
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
       const arr = JSON.parse(await f.text());
       if (Array.isArray(arr)) {
         for (const m of arr) {
           m.roomCode = state.roomCode;
-          if (!state.messages.some(x => x.uid === m.uid)) {
-            state.messages.push(m);
-            await dbPut('messages', m);
-          }
+          if (!state.messages.some(x => x.uid === m.uid)) { state.messages.push(m); await dbPut('messages', m); }
         }
-        state.messages.sort((a, b) => a.ts - b.ts);
-        renderMessages(true);
-        toast('Riwayat chat berhasil diimpor!');
+        state.messages.sort((a, b) => a.ts - b.ts); renderMessages(true); toast('Chat diimpor.');
       }
     } catch { toast('File JSON tidak valid.'); }
   };
   $('clearChatBtn').onclick = async () => {
     if (!confirm('Hapus semua riwayat pesan di room ini?')) return;
-    await dbClearRoom(state.roomCode);
-    state.messages = [];
-    renderMessages(true);
-    toast('Riwayat room dibersihkan.');
+    await dbClearRoom(state.roomCode); state.messages = []; renderMessages(true); toast('Riwayat dihapus.');
   };
 
   $('audioCallBtn').onclick = () => startCall(false);
   $('videoCallBtn').onclick = () => startCall(true);
   $('acceptCallBtn').onclick = acceptIncomingCall;
   $('rejectCallBtn').onclick = () => {
-    stopRing();
-    $('incomingCallModal').classList.add('hidden');
+    stopRing(); $('incomingCallModal').classList.add('hidden');
     if (state.incomingCall) { state.incomingCall.close(); state.incomingCall = null; }
   };
   $('endCallBtn').onclick = () => endCall(true);
   $('toggleMicBtn').onclick = () => {
-    const track = state.localStream?.getAudioTracks()[0];
-    if (!track) return;
-    track.enabled = !track.enabled;
-    $('toggleMicBtn').classList.toggle('active-warn', !track.enabled);
+    const t = state.localStream?.getAudioTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled; $('toggleMicBtn').classList.toggle('active-warn', !t.enabled);
   };
   $('toggleCamBtn').onclick = () => {
-    const track = state.localStream?.getVideoTracks()[0];
-    if (!track) return;
-    track.enabled = !track.enabled;
-    $('toggleCamBtn').classList.toggle('active-warn', !track.enabled);
+    const t = state.localStream?.getVideoTracks()[0]; if (!t) return;
+    t.enabled = !t.enabled; $('toggleCamBtn').classList.toggle('active-warn', !t.enabled);
   };
   $('flipCamBtn').onclick = async () => {
     state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
     try {
-      const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: state.facingMode } });
-      const newTrack = newStream.getVideoTracks()[0];
-      const oldTrack = state.localStream?.getVideoTracks()[0];
-      if (oldTrack) { state.localStream.removeTrack(oldTrack); oldTrack.stop(); }
-      state.localStream.addTrack(newTrack);
-      $('localPip').srcObject = state.localStream;
+      const ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: state.facingMode } });
+      const nt = ns.getVideoTracks()[0], ot = state.localStream?.getVideoTracks()[0];
+      if (ot) { state.localStream.removeTrack(ot); ot.stop(); }
+      state.localStream.addTrack(nt); $('localPip').srcObject = state.localStream;
       state.calls.forEach(c => {
         const sender = c.peerConnection?.getSenders().find(s => s.track && s.track.kind === 'video');
-        if (sender) sender.replaceTrack(newTrack);
+        if (sender) sender.replaceTrack(nt);
       });
     } catch { toast('Gagal mengganti kamera.'); }
   };
